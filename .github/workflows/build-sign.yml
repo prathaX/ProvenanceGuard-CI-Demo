@@ -1,0 +1,43 @@
+name: ProvenanceGuard CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  build-sign:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Build software
+        run: |
+          mkdir -p dist
+          python3 -m zipapp app.py -o dist/demo-app.pyz
+
+      - name: Generate build provenance
+        id: provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/demo-app.pyz
+
+      - name: Collect provenance evidence
+        env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" dist/provenance.sigstore.json
+          sha256sum dist/demo-app.pyz > dist/checksum.txt
+
+      - name: Upload build and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: provenanceguard-build
+          path: dist/
