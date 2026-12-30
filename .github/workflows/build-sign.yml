@@ -20,8 +20,9 @@ jobs:
 
       - name: Build software
         run: |
-          mkdir -p dist
-          python3 -m zipapp app.py -o dist/demo-app.pyz
+          mkdir -p dist src
+          cp app.py src/__main__.py
+          python3 -m zipapp src -o dist/demo-app.pyz
 
       - name: Generate build provenance
         id: provenance
